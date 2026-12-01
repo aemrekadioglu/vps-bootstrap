@@ -83,7 +83,14 @@ nginx -t
 systemctl reload nginx
 
 if [[ $SSL -eq 1 ]]; then
-  certbot --nginx -d "$DOMAIN" -m "$EMAIL" --agree-tos --no-eff-email --redirect -n
+  if ! certbot --nginx -d "$DOMAIN" -m "$EMAIL" --agree-tos --no-eff-email --redirect -n; then
+    echo >&2
+    echo "Certificate could not be issued. The site is still served over plain HTTP." >&2
+    echo "Check that: the DNS A record of $DOMAIN points to this server, port 80 is reachable" >&2
+    echo "from the internet (provider firewall too), and the email address is real." >&2
+    echo "Then re-run this command." >&2
+    exit 1
+  fi
   certbot renew --dry-run
   echo "HTTPS ready: https://$DOMAIN (auto-renewal tested)"
 else
