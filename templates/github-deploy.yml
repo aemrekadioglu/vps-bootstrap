@@ -1,0 +1,37 @@
+# Auto-deploy on every push to main.
+# Copy to .github/workflows/deploy.yml in the app repository and add these repository secrets:
+#   DEPLOY_HOST     server IP or hostname
+#   DEPLOY_USER     deploy user created by harden.sh (e.g. deploy)
+#   DEPLOY_SSH_KEY  private key whose public key is in the deploy user's authorized_keys
+#   DEPLOY_PATH     app folder on the server (e.g. /opt/myapp), a git clone of this repo
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency: deploy
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy over SSH
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          USER: ${{ secrets.DEPLOY_USER }}
+          APP_PATH: ${{ secrets.DEPLOY_PATH }}
+        run: |
+          install -m 600 /dev/null key && printf '%s\n' "$SSH_KEY" > key
+          ssh -i key -o StrictHostKeyChecking=accept-new "$USER@$HOST" bash -s <<EOF
+            set -euo pipefail
+            cd "$APP_PATH"
+            git fetch --quiet origin main
+            git reset --hard origin/main
+            docker compose up -d --build --remove-orphans
+            docker image prune -f >/dev/null
+            docker compose ps
+          EOF
+          rm -f key
