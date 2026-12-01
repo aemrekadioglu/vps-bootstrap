@@ -51,6 +51,14 @@ set the `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY` and `DEPLOY_PATH` secrets
 
 ## Tested
 
-`add-site.sh` output is validated with `nginx -t` and tested as a live reverse proxy, and
-`backup.sh` is tested end to end with a PostgreSQL + volume Compose app. `harden.sh` requires
-a real Ubuntu host (systemd, ufw, sshd), so test it on a fresh VPS first.
+Tested on a fresh Ubuntu 24.04 host with systemd:
+
+- `harden.sh`: deploy user with sudo, key-only SSH (root and password logins refused), ufw,
+  fail2ban, automatic updates, Docker from the official repository usable by the deploy user;
+  safe to re-run.
+- `add-site.sh`: live Nginx reverse proxy with forwarding headers; a failed certificate request
+  leaves the site running over HTTP and explains what to check.
+- `backup.sh`: PostgreSQL dump, Docker volumes and app files with a Compose app.
+
+Issuing a real Let's Encrypt certificate needs a public domain and server, so the first live
+run is on the client's VPS.
